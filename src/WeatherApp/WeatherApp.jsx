@@ -9,6 +9,16 @@ export default function Weather() {
   const [view, setView] = useState("hourly");
 
   const API_KEY = process.env.REACT_APP_API_KEY;
+  const localTime = weather
+    ? weather.location.localtime.split(" ")[1]
+    : new Date().toLocaleTimeString("en-GB", {
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+  const [localHour, localMinute] = localTime.split(":").map(Number);
+  const isDaytime =
+    localHour >= 7 &&
+    (localHour < 17 || (localHour === 17 && localMinute === 0));
   
   useEffect(() => {
     const fetchWeather = async () => {
@@ -33,37 +43,46 @@ export default function Weather() {
   }, [API_KEY, city]);
 
   return (
-    <div className="p-4 bg-gradient-to-tr from-pink-500 via-purple-800 to-red-400 min-h-screen">
-      <h1 className="text-5xl font-bold m-4 text-gray-200 text-center">
-        Weather App
-      </h1>
+    <div className={`weather-page ${isDaytime ? "day-theme" : "night-theme"}`}>
+      <main className="weather-shell">
+        <header className="weather-header">
+          <div className="weather-brand">
+            <span className="weather-brand-icon" aria-hidden="true">
+              <img
+                src={isDaytime ? "/weather-sun.png" : "/weather-night.png"}
+                alt=""
+              />
+            </span>
+            <div>
+              <p className="weather-eyebrow">YOUR DAILY WEATHER</p>
+              <h1>Weather Forecasts</h1>
+            </div>
+          </div>
+          <label className="weather-search">
+            <span className="weather-search-icon" aria-hidden="true">⌕</span>
+            <input
+              type="text"
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              placeholder="Search for cities..."
+              aria-label="Search for cities"
+              ref={inputRef}
+            />
+          </label>
+        </header>
 
-      {/* Input City */}
-      <div className="flex justify-center">
-        <input
-          type="text"
-          value={city}
-          onChange={(e) => setCity(e.target.value)}
-          className="border p-2 rounded w-72"
-          placeholder="Search for cities..."
-          ref={inputRef}
-        />
-      </div>
-
-      <div>
-        {/* Loading & Result */}
-        {loading ? (
-          <p className="mt-4 text-center text-white text-2xl">Loading...</p>
-        ) : weather ? (
-          <div>
-            <div className="flex justify-center">
-              <div className="mt-4 p-10 bg-gradient-to-tr from-red-400 via-purple-300 to-pink-300 rounded-xl flex flex-row w-fit">
-                <div>
-                  <h2 className="text-3xl font-bold">
-                    {weather.location.name}, {weather.location.country}
+        <div className="weather-content">
+          {loading ? (
+            <p className="weather-message">Loading...</p>
+          ) : weather ? (
+            <>
+              <section className="current-weather-card">
+                <div className="current-weather-copy">
+                  <p className="weather-eyebrow">CURRENT WEATHER</p>
+                  <h2>
+                    <b>{weather.location.name}, {weather.location.country}</b>
                   </h2>
-
-                  <p className="font-semibold text-lg">
+                  <p className="current-weather-date">
                     {new Date(weather.location.localtime).toLocaleDateString(
                       "id-ID",
                       {
@@ -73,122 +92,98 @@ export default function Weather() {
                       }
                     )}
                   </p>
-
-                  {/* Jam */}
-                  <p className="font-semibold">
+                  <p className="current-weather-time">
                     {weather.location.localtime.split(" ")[1]}{" "}
                   </p>
-
-                  <img
-                    src={weather.current.condition.icon}
-                    alt="weather icon"
-                    className="mt-4 h-24"
-                  />
-                  <p className="font-semibold text-xl">
-                    {weather.current.condition.text}
+                  <div className="current-condition">
+                    <img
+                      src={weather.current.condition.icon}
+                      alt="weather icon"
+                    />
+                    <p>{weather.current.condition.text}</p>
+                  </div>
+                </div>
+                <div className="current-temperature">
+                  <p className="current-temperature-value">
+                    <b>{weather.current.temp_c}°</b>
+                  </p>
+                  <p className="current-wind">
+                    <b>{weather.current.wind_mph} mph</b>
                   </p>
                 </div>
+                <div className="current-card-glow" aria-hidden="true" />
+              </section>
 
-                <div className="flex flex-col justify-center items-center ml-10">
-                  <p className="text-7xl font-medium">
-                    {weather.current.temp_c}°
-                  </p>
-                  <p className="text-2xl font-medium ">
-                    {weather.current.wind_mph} mph
-                  </p>
+              <nav className="forecast-tabs" aria-label="Forecast type">
+                <button
+                  onClick={() => setView("hourly")}
+                  className={view === "hourly" ? "active" : ""}
+                >
+                  Hourly
+                </button>
+                <button
+                  onClick={() => setView("weekly")}
+                  className={view === "weekly" ? "active" : ""}
+                >
+                  7-Day Forecast
+                </button>
+              </nav>
+
+              <section className="forecast-section">
+                <div className="forecast-heading">
+                  <div>
+                    <p className="weather-eyebrow">PLAN AHEAD</p>
+                    <h2>
+                      {view === "hourly" ? "Hourly Forecast" : "Weekly Forecast"}
+                    </h2>
+                  </div>
+                  <span className="forecast-location">
+                    {weather.location.name}
+                  </span>
                 </div>
-              </div>
-            </div>
 
-            {/* Navigation Button */}
-            <div className="flex gap-2 justify-center mt-10">
-              <button
-                onClick={() => setView("hourly")}
-                className={`px-4 py-2 rounded-lg font-semibold text-white ${
-                  view === "hourly"
-                    ? "underline underline-offset-8"
-                    : "opacity-50"
-                }`}
-              >
-                Hourly
-              </button>
-
-              <button
-                onClick={() => setView("weekly")}
-                className={`px-4 py-2 rounded-lg font-semibold text-white ${
-                  view === "weekly"
-                    ? "underline underline-offset-8"
-                    : "opacity-50"
-                }`}
-              >
-                Weekly
-              </button>
-            </div>
-
-            {/* Forecast */}
-            <div className="text-white">
-              {view === "hourly" ? (
-                <>
-                  <h2 className="text-3xl font-semibold text-center my-4">
-                    Hourly Forecast
-                  </h2>
-                  <div className="gap-4 flex overflow-x-auto space-x-2 pb-2 styled-scrollbar cursor-grab active:cursor-grabbing">
+                {view === "hourly" ? (
+                  <div className="hourly-forecast styled-scrollbar">
                     {weather.forecast.forecastday[0].hour.map((hour, index) => (
-                      <div
-                        key={index}
-                        className="bg-slate-800 rounded-lg p-4 min-w-[calc(100%/8)] flex-shrink-0 items-center shadow p-3 text-center"
-                      >
-                        <p className="block font-semibold">
+                      <div key={index} className="forecast-card hourly-card">
+                        <p className="forecast-time">
                           {hour.time.split(" ")[1]}
                         </p>
                         <img
                           src={hour.condition.icon}
                           alt="hourly weather"
-                          className="w-10 h-10 mx-auto"
                         />
-                        <p className="block">{hour.temp_c}°</p>
-                        <p className="text-sm">{hour.condition.text}</p>
+                        <p className="forecast-temperature">{hour.temp_c}°</p>
+                        <p className="forecast-condition">{hour.condition.text}</p>
                       </div>
                     ))}
                   </div>
-                </>
-              ) : (
-                <>
-                  <h2 className="text-3xl font-semibold text-center my-4">
-                    Weekly Forecast
-                  </h2>
-                  <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
+                ) : (
+                  <div className="weekly-forecast">
                     {weather.forecast.forecastday.map((day, index) => (
-                      <div
-                        key={index}
-                        className="bg-slate-800 rounded-lg p-4 text-center shadow"
-                      >
-                        <p className="font-semibold">
+                      <div key={index} className="forecast-card weekly-card">
+                        <p className="forecast-day">
                           {new Date(day.date).toLocaleDateString("us-ID", {
                             weekday: "long",
                           })}
                         </p>
-
                         <img
                           src={day.day.condition.icon}
                           alt="daily weather"
-                          className="w-12 hday12 mx-auto"
                         />
-                        <p className="block">{day.day.avgtemp_c}°</p>
-                        <p className="text-sm">{day.day.condition.text}</p>
+                        <p className="forecast-temperature">{day.day.avgtemp_c}°</p>
+                        <p className="forecast-condition">{day.day.condition.text}</p>
                       </div>
                     ))}
                   </div>
-                </>
-              )}
-            </div>
-          </div>
-        ) : (
-          <p className="mt-4 text-center text-2xl font-semibold text-red-200">
-            No data yet
-          </p>
-        )}
-      </div>
+                )}
+              </section>
+            </>
+          ) : (
+            <p className="weather-message weather-empty">No data yet</p>
+          )}
+        </div>
+      </main>
     </div>
   );
 }
